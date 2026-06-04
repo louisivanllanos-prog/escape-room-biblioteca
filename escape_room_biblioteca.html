@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Los Niveles Perdidos de la Biblioteca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --yellow: #e8d44d;
+  --yellow-dark: #b8a030;
+  --yellow-light: #f5e88a;
+  --cream: #f0e6c0;
+  --dark: #0f0e00;
+  --wall: #1e1800;
+  --text-main: #2a1f00;
+  --text-muted: #8a6830;
+  --glow: rgba(232,212,77,0.35);
+  --red: #c0392b;
+  --green: #27ae60;
+  --blue: #2980b9;
+}
+
+body {
+  background: var(--dark);
+  font-family: 'Nunito', sans-serif;
+  color: var(--cream);
+  min-height: 100vh;
+}
+
+/* SCANLINES */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+  pointer-events: none;
+  z-index: 999;
+}
+
+#app {
+  max-width: 820px;
+  margin: 0 auto;
+  background: var(--wall);
+  min-height: 100vh;
+  position: relative;
+}
+
+/* GRID PATTERN BG */
+.grid-bg {
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(200,160,40,0.05) 39px, rgba(200,160,40,0.05) 40px),
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(200,160,40,0.04) 39px, rgba(200,160,40,0.04) 40px),
+    var(--wall);
+}
+
+/* SECTIONS */
+.section { display: none; padding: 2rem 1.5rem; min-height: 100vh; animation: fadeIn 0.5s ease; }
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+/* TOP BAR */
+#topbar {
+  display: none;
+  position: sticky;
+  top: 0;
+  background: rgba(15,14,0,0.97);
+  border-bottom: 1px solid rgba(200,160,40,0.2);
+  padding: 0.4rem 1.5rem;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 50;
+}
+#topbar span { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--yellow-dark); letter-spacing: 0.1em; }
+#topbar .ts { color: var(--yellow); font-size: 0.78rem; }
+
+/* FLICKER */
+@keyframes flicker {
+  0%,94%,100%{opacity:1} 95%{opacity:.5} 96%{opacity:1} 97%{opacity:.3} 98%{opacity:.9}
+}
+.flicker { animation: flicker 9s infinite; }
+
+/* LAMP */
+.lamp-wrap { display: flex; flex-direction: column; align-items: center; padding-top: 2.5rem; }
+.lamp-cord { width: 2px; height: 70px; background: linear-gradient(to bottom, #666, var(--yellow)); }
+.lamp-head {
+  width: 28px; height: 14px;
+  background: var(--yellow);
+  border-radius: 2px;
+  box-shadow: 0 0 35px 18px rgba(232,212,77,0.3), 0 0 70px 35px rgba(232,212,77,0.12);
+}
+
+/* TITLES */
+.title-eyebrow { font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--yellow-dark); letter-spacing:.2em; text-transform:uppercase; text-align:center; margin-top:2.5rem; }
+.title-main { font-family:'Special Elite',cursive; font-size:2.2rem; color:var(--yellow); text-align:center; line-height:1.2; text-shadow:0 0 25px var(--glow); margin:.6rem 0 .3rem; }
+.title-sub { font-family:'Share Tech Mono',monospace; font-size:0.68rem; color:var(--text-muted); letter-spacing:.15em; text-transform:uppercase; text-align:center; }
+
+/* BOXES */
+.box {
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+  font-size: 0.84rem;
+  line-height: 1.75;
+}
+.box-warn { background:rgba(232,212,77,0.07); border:1px solid var(--yellow-dark); }
+.box-danger { background:rgba(192,57,43,0.07); border:1px solid rgba(192,57,43,0.5); }
+.box-blue { background:rgba(41,128,185,0.08); border:1px solid rgba(41,128,185,0.5); }
+.box strong { color:var(--yellow); }
+.box-danger strong { color:#ff9b9b; }
+.box-blue strong { color:#7ec8f5; }
+
+/* RULES LIST */
+.rules { list-style:none; margin:.4rem 0; }
+.rules li { padding:.25rem 0 .25rem 1.2rem; position:relative; font-size:.83rem; color:var(--cream); }
+.rules li::before { content:'▶'; position:absolute; left:0; color:var(--yellow); font-size:.55rem; top:.45rem; }
+
+/* KEYS TRACKER */
+.keys-tracker { background:rgba(0,0,0,0.4); border:1px dashed rgba(200,160,40,0.3); border-radius:6px; padding:.7rem 1rem; margin:1rem 0; }
+.keys-title { font-family:'Share Tech Mono',monospace; font-size:0.72rem; color:var(--yellow); margin-bottom:.4rem; }
+.key-slot { display:inline-block; background:rgba(232,212,77,0.04); border:1px solid rgba(232,212,77,0.15); border-radius:4px; padding:.18rem .55rem; margin:.1rem; font-family:'Share Tech Mono',monospace; font-size:0.72rem; color:var(--text-muted); transition:all .3s; }
+.key-slot.found { background:rgba(232,212,77,0.14); border-color:var(--yellow); color:var(--yellow); }
+
+/* LEVEL HEADER */
+.lv-badge { font-family:'Share Tech Mono',monospace; font-size:0.65rem; color:var(--text-muted); letter-spacing:.12em; text-transform:uppercase; margin-bottom:.35rem; }
+.lv-title { font-family:'Special Elite',cursive; font-size:1.55rem; color:var(--yellow); text-shadow:0 0 12px var(--glow); line-height:1.2; margin-bottom:.5rem; }
+.lv-intro { font-size:.8rem; color:var(--text-muted); font-family:'Share Tech Mono',monospace; line-height:1.65; border-left:2px solid var(--yellow-dark); padding-left:.7rem; margin-bottom:1.2rem; }
+
+/* PROGRESS */
+.prog-bar { height:3px; background:rgba(200,160,40,0.12); border-radius:2px; margin-bottom:1.1rem; overflow:hidden; }
+.prog-fill { height:100%; background:var(--yellow); border-radius:2px; transition:width .4s ease; box-shadow:0 0 8px var(--glow); }
+
+/* SCORE ROW */
+.score-row { display:flex; gap:.5rem; align-items:center; margin-bottom:1rem; font-family:'Share Tech Mono',monospace; font-size:.76rem; color:var(--text-muted); }
+.score-row .sv { font-size:1.05rem; color:var(--yellow); font-weight:700; }
+
+/* TEXT CARD */
+.text-card { background:rgba(200,160,40,0.05); border:1px solid rgba(200,160,40,0.18); border-radius:8px; padding:1.1rem 1.25rem; margin-bottom:1.4rem; font-size:.86rem; color:var(--cream); line-height:1.85; }
+.text-label { font-family:'Share Tech Mono',monospace; font-size:.65rem; color:var(--yellow-dark); letter-spacing:.14em; text-transform:uppercase; margin-bottom:.55rem; display:flex; align-items:center; gap:.35rem; }
+.text-label::after { content:''; flex:1; height:1px; background:rgba(200,160,40,0.18); }
+
+/* LETTER */
+.letter { background:#f5edd5; border:1px solid #c9a040; border-radius:4px; padding:1.2rem 1.4rem; margin-bottom:1.4rem; font-size:.84rem; color:#2a1a00; line-height:1.9; position:relative; }
+.letter::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(180,130,0,.1) 28px,rgba(180,130,0,.1) 29px); pointer-events:none; border-radius:4px; }
+.letter .l-label { font-family:'Share Tech Mono',monospace; font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:#8b6020; border-bottom:1px solid rgba(180,130,0,.25); padding-bottom:.35rem; margin-bottom:.7rem; }
+.letter .l-meta { font-style:italic; color:#7a5020; font-size:.8rem; }
+.letter .l-saludo { font-weight:700; margin:.5rem 0 .3rem; }
+.letter .l-firma { margin-top:.8rem; font-style:italic; text-align:right; }
+
+/* NEWS */
+.news { background:#f7f3e6; border:2px solid #2a1a00; border-radius:4px; padding:0; margin-bottom:1.4rem; overflow:hidden; color:#1a0e00; }
+.news-header { background:#1a0e00; color:#f5edd5; text-align:center; padding:.35rem; font-size:.62rem; letter-spacing:.18em; font-family:'Special Elite',cursive; }
+.news-body-wrap { padding:1rem 1.2rem; }
+.news-titular { font-family:'Special Elite',cursive; font-size:1.1rem; color:#1a0e00; line-height:1.3; margin-bottom:.35rem; }
+.news-bajada { font-style:italic; font-size:.78rem; color:#5a3a10; border-bottom:1px solid #9a7040; padding-bottom:.45rem; margin-bottom:.45rem; }
+.news-text { font-size:.82rem; line-height:1.85; color:#1a0e00; }
+
+/* QUESTIONS */
+.qblock { background:rgba(0,0,0,0.28); border:1px solid rgba(200,160,40,0.12); border-radius:8px; padding:.85rem .95rem; margin-bottom:.7rem; }
+.qnum { font-family:'Share Tech Mono',monospace; font-size:.62rem; color:var(--text-muted); letter-spacing:.08em; margin-bottom:.25rem; }
+.qtext { font-size:.87rem; color:var(--cream); font-weight:700; line-height:1.5; margin-bottom:.6rem; }
+.opts { display:flex; flex-direction:column; gap:.35rem; }
+.opt { background:rgba(255,255,255,.03); border:1px solid rgba(200,160,40,.18); border-radius:6px; padding:.48rem .75rem; color:var(--cream); font-size:.81rem; cursor:pointer; text-align:left; font-family:'Nunito',sans-serif; transition:all .18s; line-height:1.4; }
+.opt:hover:not(:disabled) { background:rgba(232,212,77,.1); border-color:var(--yellow-dark); color:var(--yellow-light); }
+.opt.correct { background:rgba(39,174,96,.15)!important; border-color:var(--green)!important; color:#7effa9!important; }
+.opt.wrong { background:rgba(192,57,43,.15)!important; border-color:var(--red)!important; color:#ff9b9b!important; }
+.opt:disabled { cursor:default; }
+.fb { font-family:'Share Tech Mono',monospace; font-size:.7rem; margin-top:.45rem; padding:.32rem .5rem; border-radius:4px; display:none; }
+.fb.ok { display:block; background:rgba(39,174,96,.1); color:#7effa9; border:1px solid rgba(39,174,96,.3); }
+.fb.ko { display:block; background:rgba(192,57,43,.1); color:#ff9b9b; border:1px solid rgba(192,57,43,.3); }
+
+/* KEY REVEAL */
+.key-reveal { background:rgba(232,212,77,.08); border:1px solid var(--yellow); border-radius:8px; padding:1rem; text-align:center; margin:1rem 0; display:none; animation:fadeIn .5s ease; }
+.key-reveal.on { display:block; }
+.kr-label { font-family:'Share Tech Mono',monospace; font-size:.68rem; color:var(--yellow-dark); letter-spacing:.18em; text-transform:uppercase; margin-bottom:.3rem; }
+.kr-word { font-family:'Special Elite',cursive; font-size:1.9rem; color:var(--yellow); text-shadow:0 0 18px var(--glow); letter-spacing:.12em; }
+
+/* REINICIO */
+.reinicio { background:rgba(192,57,43,.07); border:1px solid rgba(192,57,43,.35); border-radius:6px; padding:.75rem .95rem; font-family:'Share Tech Mono',monospace; font-size:.73rem; color:#ff9b9b; line-height:1.7; display:none; margin-top:.7rem; }
+.reinicio.on { display:block; }
+
+/* BUTTONS */
+.btn-main { background:var(--yellow); color:var(--dark); border:none; border-radius:6px; padding:.7rem 1.4rem; font-family:'Special Elite',cursive; font-size:.95rem; cursor:pointer; letter-spacing:.05em; transition:all .2s; display:block; width:100%; margin-top:1rem; box-shadow:0 0 18px rgba(232,212,77,.18); }
+.btn-main:hover { background:var(--yellow-light); box-shadow:0 0 28px rgba(232,212,77,.38); }
+.btn-main:disabled { background:var(--yellow-dark); opacity:.45; cursor:not-allowed; box-shadow:none; }
+
+/* FINAL INPUT */
+.f-input { background:rgba(0,0,0,.4); border:1px solid var(--yellow-dark); border-radius:6px; padding:.55rem .85rem; color:var(--cream); font-family:'Share Tech Mono',monospace; font-size:.83rem; width:100%; margin-top:.35rem; outline:none; transition:border-color .2s; }
+.f-input:focus { border-color:var(--yellow); }
+textarea.f-input { resize:vertical; min-height:80px; }
+
+/* ESCAPE BANNER */
+.escape-banner { text-align:center; padding:2rem 1rem; }
+.escape-banner h2 { font-family:'Special Elite',cursive; font-size:1.9rem; color:var(--yellow); text-shadow:0 0 22px var(--glow); margin:.5rem 0; }
+.escape-banner p { font-family:'Share Tech Mono',monospace; font-size:.8rem; color:var(--cream); line-height:1.75; }
+
+.score-card { background:rgba(232,212,77,.08); border:1px solid var(--yellow); border-radius:8px; padding:1rem; text-align:center; margin:1rem 0; }
+.score-card .sc-label { font-family:'Share Tech Mono',monospace; font-size:.68rem; color:var(--yellow-dark); }
+.score-card .sc-num { font-family:'Special Elite',cursive; font-size:3rem; color:var(--yellow); text-shadow:0 0 18px var(--glow); }
+.score-card .sc-sub { font-family:'Share Tech Mono',monospace; font-size:.68rem; color:var(--text-muted); }
+
+/* BONUS BADGE */
+.bonus-badge { display:inline-block; background:rgba(41,128,185,.18); border:1px solid var(--blue); border-radius:4px; padding:.12rem .45rem; font-family:'Share Tech Mono',monospace; font-size:.62rem; color:#7ec8f5; letter-spacing:.08em; margin-left:.35rem; vertical-align:middle; }
+
+/* ANSWER TABLE */
+.atbl { width:100%; border-collapse:collapse; font-family:'Share Tech Mono',monospace; font-size:.73rem; margin:.5rem 0; }
+.atbl th,.atbl td { border:1px solid rgba(200,160,40,.2); padding:.32rem .55rem; text-align:left; color:var(--cream); }
+.atbl th { background:rgba(200,160,40,.1); color:var(--yellow); letter-spacing:.04em; }
+.atbl tr:nth-child(even) td { background:rgba(0,0,0,.18); }
+
+hr.div { border:none; height:1px; background:linear-gradient(to right,transparent,rgba(200,160,40,.28),transparent); margin:1.2rem 0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span id="toplevel">INICIO</span>
+  <span class="ts">PUNTOS: <span id="topscore">0</span></span>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 1: PORTADA
+     ═══════════════════════════════════════════════ -->
+<div class="section active" id="sec-0">
+  <div class="lamp-wrap">
+    <div class="lamp-cord flicker"></div>
+    <div class="lamp-head flicker"></div>
+  </div>
+  <div class="title-eyebrow">Lenguaje y Comunicación · 5° Básico</div>
+  <div class="title-main flicker">Los Niveles Perdidos<br>de la Biblioteca</div>
+  <div class="title-sub">escape room interactivo</div>
+
+  <div class="box box-danger" style="margin-top:1.5rem;">
+    <strong>⚠ ADVERTENCIA EN LA PORTADA:</strong><br>
+    "No abrir después del recreo"
+  </div>
+
+  <div class="box box-warn">
+    <strong>📖 Historia base:</strong><br>
+    Estás buscando un libro para la clase de Lenguaje. En una mesa encuentras un tomo antiguo cubierto de polvo. Alguien lo abre. Las luces parpadean, las ventanas desaparecen y la puerta de salida se borra. La biblioteca se convierte en un lugar infinito de pasillos amarillos y puertas falsas.<br><br>
+    Una voz desde los parlantes dice:<br>
+    <em style="color:var(--yellow)">"Han entrado a los Niveles Perdidos de la Biblioteca. Para escapar, deberán leer, comprender y resolver cada desafío. Cada texto es una puerta. Cada respuesta correcta es una llave."</em>
+  </div>
+
+  <div class="box box-warn">
+    <strong>📋 Reglas del juego:</strong>
+    <ul class="rules">
+      <li>Lee cada texto con atención antes de responder.</li>
+      <li>Hay 4 alternativas por pregunta; solo una es correcta.</li>
+      <li>Anota las <strong>palabras clave</strong> que obtienes en cada nivel.</li>
+      <li>Existe <strong>1 sala bonus</strong>: si la completas correctamente, obtienes 3 décimas extra.</li>
+      <li>Al final necesitarás todas las palabras clave para escapar.</li>
+      <li>¡Quien se apura se pierde, quien lee con atención escapa!</li>
+    </ul>
+  </div>
+
+  <div class="keys-tracker">
+    <div class="keys-title">🗝 Palabras clave recolectadas:</div>
+    <div id="keys-tracker-display">
+      <span class="key-slot" id="ks-1">Nivel 1: ???</span>
+      <span class="key-slot" id="ks-2">Nivel 2: ???</span>
+      <span class="key-slot" id="ks-3">Nivel 3: ???</span>
+      <span class="key-slot" id="ks-bonus">Bonus: ???</span>
+      <span class="key-slot" id="ks-4">Nivel 4: ???</span>
+      <span class="key-slot" id="ks-5">Nivel 5: ???</span>
+      <span class="key-slot" id="ks-6">Nivel 6: ???</span>
+      <span class="key-slot" id="ks-7">Nivel 7: ???</span>
+    </div>
+  </div>
+
+  <button class="btn-main" onclick="goTo(1)">⚡ Ingresar a los Niveles Perdidos</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 2: NIVEL 1 — EL PASILLO DEL CUENTO
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-1">
+  <div class="lv-badge">● nivel 01 / pasillo a</div>
+  <div class="lv-title flicker">El Pasillo del Cuento</div>
+  <div class="lv-intro">El primer pasillo aparece ante ustedes. El piso amarillo brilla bajo tubos fluorescentes que zumban. En el primer estante hay un libro abierto, como esperándolos...</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc1">0</span><span>/5</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p1" style="width:0%"></div></div>
+
+  <div class="text-card">
+    <div class="text-label">texto principal · cuento</div>
+    El libro en el estante se abría en una página llena de ilustraciones torcidas. Matías se acercó despacio. El texto decía así:<br><br>
+    <em>En el pueblo de Aguaverde, donde el río hablaba en susurros, vivía una niña llamada Lucía que nunca había perdido un juego. Un día, al llegar al parque, encontró un tablero de ajedrez flotando sobre el agua de la fuente. Sin pensarlo, tomó asiento y esperó a su rival. Al poco tiempo apareció una sombra: un anciano sin rostro vestido con un abrigo gris que arrastraba por el suelo.<br><br>
+    —¿Juegas? —preguntó la sombra con voz de viento entre ramas.<br>
+    —Siempre —respondió Lucía sin temblar.<br><br>
+    El juego comenzó al amanecer y terminó cuando las estrellas ya llenaban el cielo. Cada pieza que caía hacía un sonido de lluvia. Lucía perdía terreno, pero no perdía la calma. Cuando solo le quedaba el rey, lo miró directo a donde deberían estar los ojos del anciano y dijo:<br>
+    —Jaque.<br><br>
+    La sombra se disolvió. El tablero cayó al agua. Y Lucía descubrió que debajo de cada pieza había una pequeña flor de papel.<br><br>
+    Recogió las flores, las guardó en su bolsillo y caminó a casa sin decirle a nadie lo que había pasado. Solo sonrió.</em>
+  </div>
+
+  <div id="qs1"></div>
+  <div class="key-reveal" id="kr1"><div class="kr-label">🗝 palabra clave del nivel 1</div><div class="kr-word">AGUAVERDE</div></div>
+  <div class="reinicio" id="ri1">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb1" onclick="goTo(2)" disabled>Avanzar al Nivel 2 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 3: NIVEL 2 — LA FÁBULA MECÁNICA
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-2">
+  <div class="lv-badge">● nivel 02 / sala mecánica</div>
+  <div class="lv-title flicker">La Sala de la Fábula Mecánica</div>
+  <div class="lv-intro">Un ascensor sin número de piso los lleva a una sala llena de engranajes. En el centro, sentado sobre un pistón enorme, hay alguien inesperado...</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc2">0</span><span>/5</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p2" style="width:0%"></div></div>
+
+  <div class="text-card">
+    <div class="text-label">texto principal · fábula</div>
+    En el centro de la sala había un zorro con lentes redondos, sentado frente a un escritorio lleno de palancas y botones. Usaba corbata roja y tomaba té con la pata levantada.<br><br>
+    <em>—Ah, visitantes —dijo sin levantar la vista—. Llegaron justo a tiempo para la lección de las 3 pm.<br><br>
+    El zorro se llamaba Renato y era el ingeniero jefe de la sala. Tenía a su cargo a un oso llamado Baldo, que era fortísimo pero muy impaciente. Ese día, Baldo tenía que mover una caja enorme hacia la salida. En vez de leer el manual que Renato le había dejado, Baldo empujó la caja con todas sus fuerzas... en la dirección equivocada. La caja aplastó tres máquinas, bloqueó dos ascensores y le cerró el paso a todos.<br><br>
+    —¿Lo ves? —dijo Renato ajustándose los lentes—. La fuerza sin dirección no es poder, es desastre.<br><br>
+    Baldo miró la caja atascada. Luego miró el manual. Luego miró a Renato.<br>
+    —¿Me ayudas? —preguntó, avergonzado.<br>
+    —Para eso estoy —respondió el zorro—. Pero esta vez, primero leerás.<br><br>
+    Juntos, siguiendo cada paso del manual, movieron la caja en veinte minutos. Cuando la sala quedó despejada, Renato entregó a los estudiantes una ficha con su firma.<br>
+    —Pasen —dijo—. Pero recuerden: leer antes de actuar siempre ahorra tiempo y problemas.</em>
+  </div>
+
+  <div id="qs2"></div>
+  <div class="key-reveal" id="kr2"><div class="kr-label">🗝 palabra clave del nivel 2</div><div class="kr-word">RENATO</div></div>
+  <div class="reinicio" id="ri2">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb2" onclick="goTo(3)" disabled>Avanzar al Nivel 3 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 4: NIVEL 3 — LA LEYENDA
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-3">
+  <div class="lv-badge">● nivel 03 / pasillo amarillo</div>
+  <div class="lv-title flicker">La Leyenda del Pasillo Amarillo</div>
+  <div class="lv-intro">El pasillo no termina. En las paredes hay grabados de escritura antigua. Una lámpara al fondo parpadea con un ritmo extraño, como si marcara un código...</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc3">0</span><span>/5</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p3" style="width:0%"></div></div>
+
+  <div class="text-card">
+    <div class="text-label">texto principal · leyenda</div>
+    <em>Cuentan los que trabajaron en la biblioteca antes que la Lámpara del Pasillo 7 nunca se apaga, ni siquiera cuando cortan la electricidad del edificio. La leyenda dice que fue colocada allí por el primer bibliotecario, don Celestino Ríos, hace más de cien años.<br><br>
+    Según la historia, don Celestino era un hombre que amaba los libros más que cualquier cosa. Una noche de tormenta, cuando ya todos se habían ido, descubrió que varios libros habían comenzado a desaparecer solos de los estantes. Los buscó por toda la biblioteca, pero era como si se los hubiera tragado la oscuridad.<br><br>
+    Desesperado, encendió una lámpara especial que traía siempre consigo y la colgó en el pasillo más oscuro. "Mientras esta luz brille, ningún conocimiento se perderá", prometió en voz alta.<br><br>
+    Al amanecer, todos los libros habían vuelto a sus lugares. Desde ese día, la lámpara no se ha apagado jamás. Los funcionarios del edificio dicen que intentaron cambiarla tres veces, pero cada vez que la quitaban, los libros volvían a desaparecer durante la noche. La última vez que intentaron apagarla, escucharon desde los pasillos vacíos la voz grave de un anciano diciendo: "Aún no".<br><br>
+    Nadie sabe si don Celestino murió o si sigue caminando entre los pasillos. Pero la lámpara sigue encendida. Y los libros, por ahora, siguen en su lugar.</em>
+  </div>
+
+  <div id="qs3"></div>
+  <div class="key-reveal" id="kr3"><div class="kr-label">🗝 palabra clave del nivel 3</div><div class="kr-word">CELESTINO</div></div>
+  <div class="reinicio" id="ri3">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb3" onclick="goTo(4)" disabled>Avanzar al Bonus Secreto →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 5: BONUS SECRETO
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-4">
+  <div class="lv-badge">● sala secreta / bonus <span class="bonus-badge">+3 DÉCIMAS</span></div>
+  <div class="lv-title" style="color:#7ec8f5;">El Archivo de las Salidas Falsas</div>
+  <div class="lv-intro">Una puerta sin número se abre al costado. Dentro hay mapas, archivos y carpetas con etiquetas borrosas. Una nota dice: "Solo quienes clasifican bien los textos pueden ver la salida real".</div>
+
+  <div class="box box-blue">
+    <strong>⭐ Sala Bonus Única:</strong> Esta es la única sala bonus del escape room. Si completas correctamente este desafío, podrás obtener <strong style="color:var(--yellow)">3 décimas extra</strong> en tu nota.
+  </div>
+
+  <div class="score-row">puntos bonus: <span class="sv" id="sc4">0</span><span>/5</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p4" style="width:0%"></div></div>
+
+  <div id="qs4"></div>
+  <div class="key-reveal" id="kr4" style="border-color:#7ec8f5;background:rgba(41,128,185,.08);">
+    <div class="kr-label" style="color:#7ec8f5;">⭐ palabra especial de bonus</div>
+    <div class="kr-word" style="color:#7ec8f5;text-shadow:0 0 18px rgba(41,128,185,.4);">ARCHIVO</div>
+  </div>
+  <div class="reinicio" id="ri4">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb4" onclick="goTo(5)" disabled>Continuar al Nivel 4 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 6: NIVEL 4 — ELEMENTOS DE LA COMUNICACIÓN
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-5">
+  <div class="lv-badge">● nivel 04 / cabina de radio</div>
+  <div class="lv-title flicker">La Cabina del Mensaje Perdido</div>
+  <div class="lv-intro">Una cabina de radio aparece en medio del pasillo. La pantalla parpadea. Los parlantes emiten estática y luego... una voz.</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc5">0</span><span>/6</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p5" style="width:0%"></div></div>
+
+  <div class="text-card">
+    <div class="text-label">texto principal · elementos de la comunicación</div>
+    La pantalla de la cabina se iluminó y apareció el rostro de una mujer con delantal de laboratorio y lentes. Era la profesora Valeria Torres, guardiana de la biblioteca hace treinta años.<br><br>
+    —Si están escuchando esto —dijo con calma—, significa que llegaron hasta aquí. Bien. Escuchen con atención, porque este mensaje solo puede reproducirse una vez.<br><br>
+    <em>Su voz llegaba a través de los parlantes integrados en las paredes del pasillo. El idioma que usaba era español. El mensaje era claro: debían encontrar la llave de la sala 12, escondida detrás del diccionario más grueso del estante rojo, en el tercer nivel de la biblioteca.<br><br>
+    —El código es simple —continuó—. Busquen el libro, abran la última página y encontrarán un número de cuatro cifras. Ese número abre la caja de metal bajo el mesón de recepción. Dentro de la caja está la llave. Y con la llave, la puerta de salida les obedecerá.<br><br>
+    La transmisión duró exactamente dos minutos. Luego la pantalla se apagó. Solo quedó la voz resonando en los pasillos: "El conocimiento es la única llave que no se oxida".</em>
+  </div>
+
+  <div id="qs5"></div>
+  <div class="key-reveal" id="kr5"><div class="kr-label">🗝 palabra clave del nivel 4</div><div class="kr-word">VALERIA</div></div>
+  <div class="reinicio" id="ri5">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb5" onclick="goTo(6)" disabled>Avanzar al Nivel 5 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 7: NIVEL 5 — LA CARTA
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-6">
+  <div class="lv-badge">● nivel 05 / puerta sellada</div>
+  <div class="lv-title flicker">La Carta Encontrada Bajo la Puerta</div>
+  <div class="lv-intro">Una puerta sellada con cinta. Bajo el filo de la puerta, alguien deslizó un sobre amarillento. Lo abren con cuidado...</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc6">0</span><span>/5</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p6" style="width:0%"></div></div>
+
+  <div class="letter">
+    <div class="l-label">carta · texto epistolar</div>
+    <div class="l-meta">Biblioteca de la Escuela N° 47 "Gabriela Mistral", Pasillo 7, Nivel Desconocido<br>Martes 14 de agosto, hora desconocida</div>
+    <div class="l-saludo">Querido estudiante que encontró esta carta:</div>
+    <p>Mi nombre es Tomás Ávila y estuve atrapado aquí hace exactamente diez años. Encontré esta biblioteca igual que tú: buscando un libro para la clase y sin querer abrí el tomo equivocado. Pasé varios días caminando por pasillos que se repetían, abriendo puertas que llevaban al mismo lugar y leyendo carteles que nunca decían la misma cosa dos veces.</p>
+    <p style="margin-top:.6rem">Lo que descubrí, después de mucho tiempo y de leer muchos textos, es que este lugar responde al conocimiento. Cada vez que entendía bien algo —un texto, una pregunta, un mensaje— una puerta nueva aparecía. No fue la fuerza ni la velocidad lo que me ayudó a salir. Fue leer con paciencia.</p>
+    <p style="margin-top:.6rem">Si llegaste hasta aquí, ya llevas varios niveles resueltos. Confía en lo que sabes. No te saltes los textos. Lee cada palabra.</p>
+    <p style="margin-top:.6rem">Espero que esta carta te sirva. Y espero, de verdad, que puedas salir.</p>
+    <div class="l-firma">Con esperanza,<br><strong>Tomás Ávila</strong><br><em>Ex alumno de 5° B</em></div>
+  </div>
+
+  <div id="qs6"></div>
+  <div class="key-reveal" id="kr6"><div class="kr-label">🗝 palabra clave del nivel 5</div><div class="kr-word">TOMÁS</div></div>
+  <div class="reinicio" id="ri6">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb6" onclick="goTo(7)" disabled>Avanzar al Nivel 6 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 8: NIVEL 6 — LA NOTICIA
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-7">
+  <div class="lv-badge">● nivel 06 / sala de prensa</div>
+  <div class="lv-title flicker">La Sala de Prensa Infinita</div>
+  <div class="lv-intro">Una máquina impresora gigante llena la sala con hojas que caen del techo como nieve. Una de ellas tiene una noticia impresa...</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc7">0</span><span>/5</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p7" style="width:0%"></div></div>
+
+  <div class="news">
+    <div class="news-header">📰 EL DIARIO DE LA BIBLIOTECA · EDICIÓN ESPECIAL</div>
+    <div class="news-body-wrap">
+      <div class="news-titular">Estudiantes desaparecen en la biblioteca del colegio durante el horario de clases</div>
+      <div class="news-bajada">Un grupo de alumnos de 5° básico fue reportado como desaparecido tras ingresar a buscar libros para la clase de Lenguaje. Los hechos ocurrieron este martes en la tarde.</div>
+      <hr style="border:none;border-top:1px solid #9a7040;margin:.45rem 0">
+      <div class="news-text">
+        <strong>SANTIAGO, martes 14 de agosto.</strong> — Profesores de la Escuela N° 47 "Gabriela Mistral" alertaron esta tarde sobre la desaparición de seis estudiantes de quinto año básico, quienes ingresaron a la biblioteca a las 14:30 horas y no regresaron a clases.<br><br>
+        Según el relato de la profesora jefa del curso, los alumnos tenían instrucciones de buscar un libro de cuentos para una actividad de comprensión lectora. Cuando fueron a buscarlos veinte minutos después, la biblioteca estaba completamente vacía. Las ventanas permanecían cerradas y la puerta no presentaba señales de haber sido forzada.<br><br>
+        El inspector del establecimiento, señor Rodrigo Fuentes, declaró que "la situación es inexplicable" y que se revisaron las cámaras del pasillo exterior sin encontrar imágenes de los estudiantes saliendo del lugar.<br><br>
+        Vecinos del sector afirman haber escuchado un zumbido eléctrico proveniente del edificio poco antes de las 14:30. Las autoridades del colegio pidieron mantener la calma y señalaron que continúan las investigaciones.
+      </div>
+    </div>
+  </div>
+
+  <div id="qs7"></div>
+  <div class="key-reveal" id="kr7"><div class="kr-label">🗝 palabra clave del nivel 6</div><div class="kr-word">FUENTES</div></div>
+  <div class="reinicio" id="ri7">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb7" onclick="goTo(8)" disabled>Avanzar al Nivel 7 →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 9: NIVEL 7 — FIGURAS LITERARIAS
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-8">
+  <div class="lv-badge">● nivel 07 / pasillo final</div>
+  <div class="lv-title flicker">El Pasillo de las Figuras Vivas</div>
+  <div class="lv-intro">El último pasillo es distinto. Las palabras escritas en las paredes brillan y se mueven. Las figuras literarias han cobrado vida...</div>
+  <div class="score-row">puntos de este nivel: <span class="sv" id="sc8">0</span><span>/6</span></div>
+  <div class="prog-bar"><div class="prog-fill" id="p8" style="width:0%"></div></div>
+
+  <div class="text-card">
+    <div class="text-label">texto principal · figuras literarias</div>
+    El pasillo final era el más largo de todos. Las paredes no eran de cemento ni de madera: estaban hechas de palabras impresas que se movían como hormigas, subiéndose unas encima de otras y reorganizándose sin parar.<br><br>
+    <em>Caminar por ese pasillo era como nadar en un diccionario viviente. Las luces no eran lámparas: eran letras que brillaban. El silencio mismo parecía susurrarles al oído.<br><br>
+    De repente, el suelo comenzó a hablar:<br>
+    —¿Cuántos de ustedes saben leerme? —preguntó el piso con voz ronca, haciendo vibrar los zapatos de todos.<br><br>
+    Camila, que siempre había sido la más observadora del grupo, vio que en cada baldosa había una frase escrita. Algunas decían: "La luna lloraba gotas de plata sobre el río", y otras: "Sus ojos eran tan grandes como dos lunas llenas".<br><br>
+    —Son figuras —dijo Camila—. En una, la luna llora como si fuera persona. En la otra, los ojos se comparan con algo.<br><br>
+    Al pronunciar esas palabras, el pasillo se iluminó completamente. Las frases en el suelo se ordenaron solas en dos filas. Una fila llevaba hacia una puerta de madera oscura. La otra llevaba hacia una pared sin salida.<br><br>
+    —Quien entienda la diferencia —dijo el pasillo— puede elegir la puerta correcta.<br><br>
+    Camila sonrió. Ya sabía la respuesta.</em>
+  </div>
+
+  <div id="qs8"></div>
+  <div class="key-reveal" id="kr8"><div class="kr-label">🗝 palabra clave del nivel 7</div><div class="kr-word">CAMILA</div></div>
+  <div class="reinicio" id="ri8">La puerta que elegiste era falsa. Has vuelto al pasillo anterior. Lee nuevamente el texto, revisa las pistas y vuelve a intentarlo. En los Niveles Perdidos de la Biblioteca, quien se apura se pierde, pero quien lee con atención siempre encuentra una salida.</div>
+  <button class="btn-main" id="nb8" onclick="goTo(9)" disabled>¡Avanzar a la Salida Final! →</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 10: NIVEL FINAL
+     ═══════════════════════════════════════════════ -->
+<div class="section grid-bg" id="sec-9">
+  <div class="lv-badge">● nivel final / la salida</div>
+  <div class="lv-title flicker">La Salida que No Estaba</div>
+  <div class="lv-intro">Al fondo del pasillo hay una puerta enorme con ocho cerraduras. Junto a cada cerradura, un espacio vacío espera una palabra. Las han recolectado todas. Es hora de usarlas.</div>
+
+  <div class="text-card">
+    <div class="text-label">texto de cierre</div>
+    La puerta era gigante, de madera oscura con grabados dorados. Ocho cerraduras la bloqueaban, cada una con una etiqueta en blanco. Matías, Camila y el resto del grupo se acercaron juntos. Una voz desde los parlantes sonó por última vez:<br><br>
+    <em>"Han llegado hasta aquí. Han leído cuentos y fábulas. Han escuchado leyendas y mensajes. Han recibido cartas y noticias. Han visto cómo las figuras cobran vida. Ahora solo queda una cosa: demostrar que guardaron cada clave que este lugar les entregó. Las puertas de los Niveles Perdidos no se abren con fuerza. Se abren con memoria, con comprensión y con las palabras correctas. Escriban las llaves. La salida los espera."</em><br><br>
+    Los ocho espacios brillaron. Era el momento.
+  </div>
+
+  <div class="qblock">
+    <div class="qnum">PREGUNTA FINAL 1 / 3</div>
+    <div class="qtext">Escribe todas las palabras clave que recolectaste durante el recorrido (en orden):</div>
+    <input type="text" class="f-input" id="fkeys" placeholder="Escribe aquí todas tus palabras clave separadas por comas...">
+    <div style="margin-top:.4rem;font-family:'Share Tech Mono',monospace;font-size:.66rem;color:var(--text-muted)">Pista: son 7 palabras de los niveles + 1 del bonus = 8 en total</div>
+  </div>
+
+  <div class="qblock">
+    <div class="qnum">PREGUNTA FINAL 2 / 3</div>
+    <div class="qtext">¿Qué contenido aprendido en este escape room te pareció más interesante? ¿Por qué?</div>
+    <textarea class="f-input" id="frefl" rows="3" placeholder="Escribe tu reflexión aquí..."></textarea>
+  </div>
+
+  <div class="qblock" id="fq3block">
+    <div class="qnum">PREGUNTA FINAL 3 / 3</div>
+    <div class="qtext">¿Cuál de los siguientes contenidos NO corresponde a la unidad trabajada en este escape room?</div>
+    <div class="opts" id="fq3opts">
+      <button class="opt" onclick="finalQ(this,'ko')">A) Cuento y fábula</button>
+      <button class="opt" onclick="finalQ(this,'ko')">B) Carta y noticia</button>
+      <button class="opt" onclick="finalQ(this,'ok')">C) Ecuaciones matemáticas</button>
+      <button class="opt" onclick="finalQ(this,'ko')">D) Personificación y comparación</button>
+    </div>
+    <div id="fq3fb" class="fb"></div>
+  </div>
+
+  <div id="escape-area" style="display:none">
+    <hr class="div">
+    <div class="escape-banner">
+      <div style="font-size:2.5rem;margin-bottom:.5rem">🚪✨</div>
+      <h2>¡ESCAPE EXITOSO!</h2>
+      <p>Las ocho cerraduras se abrieron al mismo tiempo.<br>La puerta crujió y la luz del sol entró al pasillo.<br>Los Niveles Perdidos de la Biblioteca habían sido conquistados.</p>
+    </div>
+    <div class="score-card">
+      <div class="sc-label">PUNTUACIÓN TOTAL</div>
+      <div class="sc-num" id="finalscore">0</div>
+      <div class="sc-sub">de 45 puntos posibles (+ hasta 5 puntos bonus)</div>
+    </div>
+    <div class="keys-tracker" style="margin-top:1rem">
+      <div class="keys-title">🗝 Palabras clave recolectadas:</div>
+      <div id="keysfinaldisplay"></div>
+    </div>
+
+    <hr class="div" style="margin-top:2rem">
+    <div style="margin-top:1.5rem">
+      <div class="lv-badge" style="margin-bottom:.5rem">● tabla de respuestas correctas</div>
+      <table class="atbl">
+        <tr><th>Nivel</th><th>Palabra clave</th><th>Pts. máx.</th></tr>
+        <tr><td>Nivel 1 — Cuento</td><td>AGUAVERDE</td><td>5</td></tr>
+        <tr><td>Nivel 2 — Fábula</td><td>RENATO</td><td>5</td></tr>
+        <tr><td>Nivel 3 — Leyenda</td><td>CELESTINO</td><td>5</td></tr>
+        <tr><td>Bonus Secreto</td><td>ARCHIVO</td><td>5 (+3 déc.)</td></tr>
+        <tr><td>Nivel 4 — Comunicación</td><td>VALERIA</td><td>6</td></tr>
+        <tr><td>Nivel 5 — Carta</td><td>TOMÁS</td><td>5</td></tr>
+        <tr><td>Nivel 6 — Noticia</td><td>FUENTES</td><td>5</td></tr>
+        <tr><td>Nivel 7 — Figuras literarias</td><td>CAMILA</td><td>6</td></tr>
+        <tr><td>Nivel Final</td><td>—</td><td>3</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <button class="btn-main" id="btnescape" onclick="triggerEscape()">🔓 Abrir la Puerta Final</button>
+</div>
+
+</div>
+
+<script>
+const KEYS = { 1:'AGUAVERDE', 2:'RENATO', 3:'CELESTINO', 'bonus':'ARCHIVO', 4:'VALERIA', 5:'TOMÁS', 6:'FUENTES', 7:'CAMILA' };
+let scores = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,bonus:0,final:0};
+let keysFound = {};
+
+const QS = {
+  1: [
+    { q:'¿Qué tipo de texto es "El tablero de Aguaverde"?', opts:['Una leyenda urbana','Un cuento literario','Una noticia periodística','Una fábula con moraleja'], ans:1 },
+    { q:'¿Quién es el personaje principal del cuento?', opts:['El anciano sin rostro','El tablero de ajedrez','Lucía','Don Celestino'], ans:2 },
+    { q:'¿Dónde se desarrolla principalmente la historia?', opts:['En un bosque oscuro','En una biblioteca antigua','En el parque de Aguaverde junto a la fuente','Dentro de una cueva'], ans:2 },
+    { q:'¿Cuál es el conflicto central del cuento?', opts:['Lucía pierde su libro favorito','Lucía enfrenta al anciano en un juego de ajedrez','El tablero cae al agua y se rompe','El anciano roba las flores de papel'], ans:1 },
+    { q:'¿Qué característica del cuento se ve en este texto?', opts:['Explica el origen de un fenómeno real','Contiene animales que hablan','Tiene hechos imaginarios y personajes ficticios','Informa sobre un evento que ocurrió de verdad'], ans:2 }
+  ],
+  2: [
+    { q:'¿Qué tipo de texto es el de la sala mecánica?', opts:['Una noticia sobre animales','Una leyenda de la biblioteca','Una fábula con moraleja','Un cuento de ciencia ficción'], ans:2 },
+    { q:'¿Qué animal está humanizado en el texto?', opts:['Un oso que trabaja de guardián','Un zorro con lentes y corbata que toma té','Un lobo que maneja máquinas','Un pájaro que escribe libros'], ans:1 },
+    { q:'¿Cuál es la moraleja de la fábula?', opts:['Quien trabaja solo trabaja mejor','La fuerza sin dirección no es poder; hay que leer antes de actuar','Los animales son más inteligentes que las personas','Es mejor pedir ayuda que esforzarse solo'], ans:1 },
+    { q:'¿Qué personajes aparecen en la fábula?', opts:['Renato el zorro y Baldo el oso','Don Celestino y la profesora Valeria','Lucía y el anciano sin rostro','Tomás y Camila'], ans:0 },
+    { q:'¿Por qué Baldo no leyó el manual antes de actuar?', opts:['Porque no sabía leer','Porque Renato le dijo que no era necesario','Porque era muy impaciente','Porque el manual estaba en otro idioma'], ans:2 }
+  ],
+  3: [
+    { q:'¿Qué tipo de texto es el del pasillo amarillo?', opts:['Una noticia periodística','Una carta personal','Una leyenda sobre el origen de algo misterioso','Un cuento con personaje principal'], ans:2 },
+    { q:'¿Qué elemento real está presente en la leyenda?', opts:['Un fantasma que vuela','Una biblioteca y un bibliotecario que vivió hace cien años','Una criatura mágica que guarda libros','Un portal dimensional entre estantes'], ans:1 },
+    { q:'¿Qué elemento fantástico aparece en la leyenda?', opts:['Un hombre que trabaja de noche','Una lámpara que nunca se apaga aunque corten la electricidad','Una tormenta fuerte que dañó el edificio','Libros muy antiguos en estantes'], ans:1 },
+    { q:'¿Qué misterio explica la leyenda?', opts:['Por qué la biblioteca está abierta de noche','Por qué los libros siempre están ordenados','Por qué la lámpara del pasillo 7 nunca se apaga','Por qué don Celestino desapareció'], ans:2 },
+    { q:'¿Qué conclusión se puede sacar sobre las leyendas?', opts:['Siempre son completamente falsas','Mezclan hechos reales con elementos fantásticos para explicar algo misterioso','Solo sirven para asustar a los niños','Siempre tienen animales humanizados'], ans:1 }
+  ],
+  bonus: [
+    { q:'¿Cuál de los siguientes textos es un cuento?', opts:['Una nota que informa sobre un terremoto','La historia de una niña que entra a un bosque mágico y enfrenta un desafío','Un texto que explica por qué un río tiene ese nombre desde hace siglos','Un animal que habla y aprende una lección al final'], ans:1 },
+    { q:'¿Cuál es la característica principal de una fábula?', opts:['Tiene personajes históricos reales','Combina elementos reales y fantásticos para explicar algo','Tiene animales que actúan como personas y deja una moraleja','Es un texto informativo con titular y fecha'], ans:2 },
+    { q:'¿Cuál de estos textos es una leyenda?', opts:['La historia de un zorro que aprende a compartir','El relato de por qué el volcán Villarrica tiene fuego desde tiempos antiguos','Una nota de prensa sobre un incendio en un bosque','Una carta de despedida escrita por un viajero'], ans:1 },
+    { q:'¿Qué característica tiene una noticia?', opts:['Tiene personajes imaginarios y hechos inventados','Informa sobre hechos reales con lugar, fecha y quiénes participaron','Termina con una moraleja','Está escrita con saludo y despedida'], ans:1 },
+    { q:'¿Cuál es la diferencia entre texto literario y no literario?', opts:['El literario siempre es más largo','El literario usa la imaginación y crea mundos ficticios; el no literario informa sobre hechos reales','El no literario nunca tiene personajes','El literario siempre tiene una moraleja al final'], ans:1 }
+  ],
+  4: [
+    { q:'¿Quién es el emisor del mensaje?', opts:['Los estudiantes atrapados','Matías, el líder del grupo','La profesora Valeria Torres','El inspector del colegio'], ans:2 },
+    { q:'¿Quién es el receptor del mensaje?', opts:['Los funcionarios del colegio','Los estudiantes que llegaron a la cabina','La profesora jefa del curso','Don Celestino'], ans:1 },
+    { q:'¿Cuál es el mensaje principal de la profesora?', opts:['Que deben esperar sin moverse','Las instrucciones para encontrar la llave de la sala 12','Que la biblioteca está en peligro','Que deben volver al primer pasillo'], ans:1 },
+    { q:'¿Qué canal se usa para transmitir el mensaje?', opts:['Una carta en papel','Una llamada telefónica','Los parlantes y la pantalla de la cabina','Un libro con instrucciones'], ans:2 },
+    { q:'¿Qué código usa la profesora para comunicarse?', opts:['Morse o señales visuales','Lenguaje español hablado','Imágenes y dibujos en la pantalla','Señales de humo'], ans:1 },
+    { q:'¿En qué contexto se produce esta comunicación?', opts:['Durante una clase normal de matemáticas','En un colegio de otra ciudad','En la biblioteca misteriosa donde los estudiantes están atrapados','En la sala de profesores'], ans:2 }
+  ],
+  5: [
+    { q:'¿Qué tipo de texto encontraron bajo la puerta?', opts:['Una noticia periodística','Una fábula con moraleja','Una carta personal','Una leyenda antigua'], ans:2 },
+    { q:'¿Quién escribió la carta?', opts:['La profesora Valeria Torres','Tomás Ávila, un ex alumno atrapado antes','Camila, la estudiante más observadora','Don Celestino, el primer bibliotecario'], ans:1 },
+    { q:'¿A quién está dirigida la carta?', opts:['A la profesora jefa del curso','A los padres del colegio','Al estudiante que la encuentre atrapado','Al inspector Rodrigo Fuentes'], ans:2 },
+    { q:'¿Cuál es el propósito principal de la carta?', opts:['Pedir ayuda para salir','Entregar instrucciones y apoyo al estudiante atrapado','Contar la historia de don Celestino','Informar sobre la desaparición de alumnos'], ans:1 },
+    { q:'Según la carta, ¿qué ayudó a Tomás a salir?', opts:['Correr por todos los pasillos rápidamente','Encontrar una puerta oculta detrás de un estante','Leer con paciencia y comprender cada texto','Esperar a que alguien lo fuera a buscar'], ans:2 }
+  ],
+  6: [
+    { q:'¿Qué tipo de texto encontraron en la sala de prensa?', opts:['Un cuento sobre un colegio misterioso','Una noticia periodística sobre la desaparición','Una carta de un estudiante atrapado','Una fábula con animales del colegio'], ans:1 },
+    { q:'¿Cuál es el hecho principal que informa la noticia?', opts:['Una tormenta dañó el colegio','El inspector fue despedido','Seis estudiantes de 5° básico desaparecieron dentro de la biblioteca','Una cámara captó algo en el pasillo'], ans:2 },
+    { q:'¿Dónde ocurrieron los hechos según la noticia?', opts:['En el patio del colegio','En la sala de clases de 5° básico','En la biblioteca de la Escuela N° 47 "Gabriela Mistral"','En el pasillo exterior del edificio'], ans:2 },
+    { q:'¿Cuándo ocurrieron los hechos?', opts:['El lunes 13 de agosto en la mañana','El miércoles en hora de recreo','El martes 14 de agosto a las 14:30 horas','El viernes por la tarde'], ans:2 },
+    { q:'¿Cuál es el propósito de una noticia periodística?', opts:['Entretener al lector con una historia inventada','Enseñar una moraleja sobre la lectura','Informar al público sobre un hecho real ocurrido recientemente','Explicar el origen fantástico de un lugar'], ans:2 }
+  ],
+  7: [
+    { q:'¿Qué figura literaria hay en: "La luna lloraba gotas de plata sobre el río"?', opts:['Comparación, porque compara la luna con algo','Personificación, porque le da a la luna la acción humana de llorar','Metáfora, porque describe el color del agua','Hipérbole, porque exagera la cantidad de gotas'], ans:1 },
+    { q:'¿Qué figura literaria hay en: "Sus ojos eran tan grandes como dos lunas llenas"?', opts:['Personificación, porque los ojos hacen una acción humana','Hipérbole, porque exagera el tamaño','Comparación, porque usa "como" para comparar los ojos con las lunas','Metáfora, porque oculta la comparación'], ans:2 },
+    { q:'¿Por qué "El suelo comenzó a hablar" es una personificación?', opts:['Porque el suelo se compara con una persona','Porque el suelo tiene una característica exagerada','Porque se le da al suelo la capacidad humana de hablar','Porque el suelo es el personaje principal'], ans:2 },
+    { q:'¿Qué palabra clave indica que hay una comparación?', opts:['Y, además, también','Como, parece, igual que','Pero, aunque, sin embargo','Porque, ya que, entonces'], ans:1 },
+    { q:'¿Cuál es la diferencia entre personificación y comparación?', opts:['La personificación solo aparece en fábulas','La personificación le da características humanas a seres no humanos; la comparación relaciona dos cosas usando "como" o similar','La personificación siempre usa "como"','No hay diferencia; son la misma figura'], ans:1 },
+    { q:'¿Cuál de estas oraciones contiene una figura literaria?', opts:['El libro estaba sobre la mesa del tercer estante','Camila encontró la carta debajo de la puerta sellada','Los pasillos eran tan infinitos como el océano en una noche sin luna','La profesora Torres trabajó treinta años en la biblioteca'], ans:2 }
+  ]
+};
+
+const levelMap = { 1:1, 2:2, 3:3, 'bonus':4, 4:5, 5:6, 6:7, 7:8 };
+const progIds = { 1:'p1', 2:'p2', 3:'p3', 'bonus':'p4', 4:'p5', 5:'p6', 6:'p7', 7:'p8' };
+const scIds   = { 1:'sc1', 2:'sc2', 3:'sc3', 'bonus':'sc4', 4:'sc5', 5:'sc6', 6:'sc7', 7:'sc8' };
+const nbIds   = { 1:'nb1', 2:'nb2', 3:'nb3', 'bonus':'nb4', 4:'nb5', 5:'nb6', 6:'nb7', 7:'nb8' };
+const krIds   = { 1:'kr1', 2:'kr2', 3:'kr3', 'bonus':'kr4', 4:'kr5', 5:'kr6', 6:'kr7', 7:'kr8' };
+const riIds   = { 1:'ri1', 2:'ri2', 3:'ri3', 'bonus':'ri4', 4:'ri5', 5:'ri6', 6:'ri7', 7:'ri8' };
+const ksIds   = { 1:'ks-1', 2:'ks-2', 3:'ks-3', 'bonus':'ks-bonus', 4:'ks-4', 5:'ks-5', 6:'ks-6', 7:'ks-7' };
+
+function buildAll() {
+  Object.entries(QS).forEach(([lv, qs]) => {
+    const secIdx = levelMap[lv];
+    const container = document.getElementById('qs' + secIdx);
+    qs.forEach((q, i) => {
+      const letters = ['A','B','C','D'];
+      const d = document.createElement('div');
+      d.className = 'qblock';
+      d.innerHTML = `
+        <div class="qnum">PREGUNTA ${i+1} / ${qs.length}</div>
+        <div class="qtext">${q.q}</div>
+        <div class="opts">
+          ${q.opts.map((o,j)=>`<button class="opt" onclick="answer(this,'${lv}',${i},${j},${q.ans})">${letters[j]}) ${o}</button>`).join('')}
+        </div>
+        <div id="fb-${lv}-${i}" class="fb"></div>`;
+      container.appendChild(d);
+    });
+  });
+}
+
+function totalNow() { return Object.values(scores).reduce((a,b)=>a+b,0); }
+
+function answer(btn, lv, qIdx, chosen, correct) {
+  const block = btn.closest('.qblock');
+  block.querySelectorAll('.opt').forEach(b => b.disabled = true);
+  const fb = document.getElementById(`fb-${lv}-${qIdx}`);
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    fb.className = 'fb ok';
+    fb.textContent = '✓ Correcto. La puerta se ilumina.';
+    scores[lv] = (scores[lv]||0) + 1;
+  } else {
+    btn.classList.add('wrong');
+    block.querySelectorAll('.opt')[correct].classList.add('correct');
+    fb.className = 'fb ko';
+    fb.textContent = '✗ Incorrecto. Quien se apura se pierde.';
+    const ri = document.getElementById(riIds[lv]);
+    if (ri) ri.classList.add('on');
+  }
+  document.getElementById(scIds[lv]).textContent = scores[lv];
+  document.getElementById('topscore').textContent = totalNow();
+
+  const total = QS[lv].length;
+  const answered = document.querySelectorAll(`#sec-${levelMap[lv]} .opt:disabled`).length;
+  const pct = Math.round((answered / total) * 100);
+  document.getElementById(progIds[lv]).style.width = pct + '%';
+
+  if (answered >= total) {
+    document.getElementById(nbIds[lv]).disabled = false;
+    document.getElementById(krIds[lv]).classList.add('on');
+    const ks = document.getElementById(ksIds[lv]);
+    if (ks) {
+      keysFound[lv] = KEYS[lv];
+      ks.textContent = (lv === 'bonus' ? 'Bonus' : 'Nivel ' + lv) + ': ' + KEYS[lv];
+      ks.classList.add('found');
+    }
+  }
+}
+
+function finalQ(btn, result) {
+  document.querySelectorAll('#fq3opts .opt').forEach(b => b.disabled = true);
+  const fb = document.getElementById('fq3fb');
+  if (result === 'ok') {
+    btn.classList.add('correct');
+    fb.className = 'fb ok';
+    fb.textContent = '✓ Correcto. Las ecuaciones matemáticas no pertenecen a esta unidad.';
+    scores.final = 1;
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('#fq3opts .opt')[2].classList.add('correct');
+    fb.className = 'fb ko';
+    fb.textContent = '✗ Incorrecto. La respuesta correcta era C) Ecuaciones matemáticas.';
+  }
+  document.getElementById('topscore').textContent = totalNow();
+}
+
+function triggerEscape() {
+  document.getElementById('escape-area').style.display = 'block';
+  document.getElementById('btnescape').style.display = 'none';
+  const t = totalNow();
+  document.getElementById('finalscore').textContent = t;
+  document.getElementById('topscore').textContent = t;
+  const d = document.getElementById('keysfinaldisplay');
+  d.innerHTML = Object.entries(KEYS).map(([k,v]) => {
+    const f = keysFound[k] || keysFound[String(k)];
+    return `<span class="key-slot ${f?'found':''}">${k==='bonus'?'Bonus':'Nivel '+k}: ${v}</span>`;
+  }).join('');
+}
+
+function goTo(n) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-'+n).classList.add('active');
+  const names = {1:'NIVEL 1 · CUENTO',2:'NIVEL 2 · FÁBULA',3:'NIVEL 3 · LEYENDA',4:'BONUS ⭐',5:'NIVEL 4 · COMUNICACIÓN',6:'NIVEL 5 · CARTA',7:'NIVEL 6 · NOTICIA',8:'NIVEL 7 · FIGURAS',9:'NIVEL FINAL'};
+  document.getElementById('toplevel').textContent = names[n] || ('NIVEL ' + n);
+  document.getElementById('topbar').style.display = n > 0 ? 'flex' : 'none';
+  window.scrollTo(0,0);
+}
+
+buildAll();
+</script>
+</body>
+</html>
